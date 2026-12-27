@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jarvis — Voice AI Desktop Assistant</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-state="idle">
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb-blur orb-1"></div>
+    <div class="orb-blur orb-2"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-dot" id="brandDot"></div>
+        <div>
+          <h1 id="assistantTitle">JARVIS</h1>
+          <span class="subtitle" id="engineBadge">Checking brain...</span>
+        </div>
+      </div>
+
+      <div class="telemetry-strip" aria-label="System Metrics">
+        <div class="metric" title="Current Time">
+          <span class="metric-label">TIME</span>
+          <span class="metric-val" id="statTime">--:--</span>
+        </div>
+        <div class="metric" title="CPU Usage">
+          <span class="metric-label">CPU</span>
+          <span class="metric-val" id="statCpu">--%</span>
+        </div>
+        <div class="metric" title="RAM Usage">
+          <span class="metric-label">RAM</span>
+          <span class="metric-val" id="statRam">--%</span>
+        </div>
+        <div class="metric" title="Battery Level">
+          <span class="metric-label">BAT</span>
+          <span class="metric-val" id="statBat">--%</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="pill-btn" id="dictateToggleBtn" title="Dictation Mode — jo bologe wo active window me type hoga">
+          <span class="pill-indicator"></span>
+          <span id="dictateToggleLabel">Dictate: OFF</span>
+        </button>
+
+        <button class="pill-btn" id="wakeToggleBtn" title="Toggle Wake Word Mode">
+          <span class="pill-indicator"></span>
+          <span id="wakeToggleLabel">Wake Word: ON</span>
+        </button>
+
+        <select class="lang-select" id="quickLangSelect" title="Voice & Reply Language">
+          <option value="hinglish">Hinglish</option>
+          <option value="hindi">हिंदी (Hindi)</option>
+          <option value="english">English</option>
+        </select>
+
+        <button class="icon-btn" id="drawerBtn" title="Command Center (Routines, Memory, History, Notes, Files)">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+            <rect x="9" y="3" width="6" height="4" rx="1"/>
+            <path d="M9 12h6M9 16h4"/>
+          </svg>
+          <span class="badge-count hidden" id="drawerBadge">0</span>
+        </button>
+
+        <button class="icon-btn" id="settingsBtn" title="Settings & API Key">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Stage -->
+    <main class="main-layout">
+      <!-- Left: Voice Orb Stage -->
+      <section class="orb-stage">
+        <div class="api-banner hidden" id="apiBanner">
+          <span>Offline basic mode active. Full AI brain ke liye API key add karein.</span>
+          <button id="bannerSettingsBtn">Add API Key</button>
+        </div>
+
+        <button class="orb-wrapper" id="orbBtn" aria-label="Activate or stop voice listening">
+          <canvas id="orbCanvas" width="320" height="320"></canvas>
+          <div class="orb-ring ring-outer"></div>
+          <div class="orb-ring ring-mid"></div>
+          <div class="orb-core">
+            <svg class="mic-icon" viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="22"/>
+              <line x1="8" y1="22" x2="16" y2="22"/>
+            </svg>
+          </div>
+        </button>
+
+        <div class="state-readout">
+          <div class="state-label" id="stateLabel">CLICK ORB TO START</div>
+          <div class="state-hint" id="stateHint">Phir "Hey Jarvis" bolkar koi bhi command dein</div>
+          <div class="live-transcript" id="liveTranscript"></div>
+        </div>
+
+        <!-- Safety confirmation banner -->
+        <div class="confirm-card hidden" id="confirmCard">
+          <div class="confirm-text" id="confirmText">Kya aap sure hain?</div>
+          <div class="confirm-buttons">
+            <button class="btn-danger" id="confirmYesBtn">Haan, Confirm</button>
+            <button class="btn-ghost" id="confirmNoBtn">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Live HUD Weather & News Strip -->
+        <div class="hud-widgets">
+          <button class="hud-card" id="weatherWidget" title="Click to hear live weather">
+            <span class="hud-kicker">WEATHER</span>
+            <span class="hud-value" id="hudWeatherText">Loading...</span>
+          </button>
+          <button class="hud-card" id="newsWidget" title="Click to hear top India headlines">
+            <span class="hud-kicker">LIVE NEWS</span>
+            <span class="hud-value" id="hudNewsText">Fetching headlines...</span>
+          </button>
+        </div>
+
+        <!-- Smart One-Click Routines -->
+        <div class="routine-bar" id="routineBar">
+          <button class="routine-pill" data-routine="good_morning">Good Morning</button>
+          <button class="routine-pill" data-routine="coding_mode">Coding Mode</button>
+          <button class="routine-pill" data-routine="study_mode">Study Mode</button>
+          <button class="routine-pill" data-routine="movie_mode">Movie Mode</button>
+        </div>
+
+        <!-- Quick Command Chips -->
+        <div class="quick-chips">
+          <button class="chip" data-cmd="Time aur battery status batao">Time &amp; Battery</button>
+          <button class="chip" data-cmd="Aaj ki taza khabar sunao">Top News</button>
+          <button class="chip" data-cmd="Cricket score batao">Cricket</button>
+          <button class="chip" data-cmd="Screenshot le lo">Screenshot</button>
+          <button class="chip" data-cmd="Downloads ki recent files dikhao">Recent Files</button>
+          <button class="chip" data-cmd="Ek mast Hinglish joke sunao">Joke</button>
+        </div>
+      </section>
+
+      <!-- Right: Conversation Feed -->
+      <section class="feed-panel">
+        <div class="feed-header">
+          <span>Conversation</span>
+          <button class="text-btn" id="clearChatBtn" title="Clear chat and memory">Clear</button>
+        </div>
+
+        <div class="chat-feed" id="chatFeed">
+          <div class="msg assistant welcome-msg">
+            <div class="msg-meta">
+              <span class="msg-sender" id="welcomeSender">Jarvis</span>
+              <span class="msg-time">Ready</span>
+            </div>
+            <div class="msg-body">
+              Namaste! Center wale <strong>Orb</strong> par click kijiye aur hands-free <strong>"Hey Jarvis"</strong> bolkar koi bhi command dijiye — jaise <em>"YouTube pe song chala do"</em>, <em>"Volume kam kar do"</em>, <em>"Screenshot le lo"</em>, ya kuch bhi poochiye!
+            </div>
+          </div>
+        </div>
+
+        <form class="command-dock" id="commandForm">
+          <button type="button" class="dock-btn" id="ttsToggleBtn" title="Toggle voice reply (Mute/Unmute)">
+            <svg id="ttsOnIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+            <svg id="ttsOffIcon" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <line x1="23" y1="9" x2="17" y2="15"/>
+              <line x1="17" y1="9" x2="23" y2="15"/>
+            </svg>
+          </button>
+
+          <input
+            type="text"
+            id="commandInput"
+            placeholder="Command likho ya mic se bolo... (e.g. Chrome kholo)"
+            autocomplete="off"
+          />
+
+          <button type="button" class="dock-btn" id="micDockBtn" title="Listen now (push to talk)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            </svg>
+          </button>
+
+          <button type="submit" class="send-btn" title="Send command">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+          </button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- Right Slide-Over Command Center Drawer -->
+  <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
+  <aside class="drawer command-drawer hidden" id="notesDrawer" aria-label="Command Center">
+    <div class="drawer-header">
+      <h2>Command Center</h2>
+      <button class="icon-btn" id="closeDrawerBtn">&times;</button>
+    </div>
+
+    <div class="drawer-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="routines">Routines</button>
+      <button class="tab-btn" data-tab="memory">Memory</button>
+      <button class="tab-btn" data-tab="history">History</button>
+      <button class="tab-btn" data-tab="notes">Notes</button>
+      <button class="tab-btn" data-tab="files">Files</button>
+    </div>
+
+    <!-- Tab: Routines -->
+    <div class="tab-panel" id="tab-routines">
+      <div id="routinesList" class="item-list"></div>
+      <div class="drawer-section" style="margin-top:14px;">
+        <h3>Add Custom Routine</h3>
+        <form id="addRoutineForm" class="mini-note-form">
+          <input type="text" id="routineNameInput" placeholder="Name (e.g. Gaming Mode)" required />
+          <input type="text" id="routineTriggerInput" placeholder="Voice trigger (e.g. gaming mode)" required />
+          <input type="text" id="routineAppInput" placeholder="App to open (e.g. chrome, discord, spotify)" />
+          <input type="text" id="routineSiteInput" placeholder="Website URL (optional)" />
+          <button type="submit" class="btn-primary btn-sm">Save Routine</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Tab: Persistent Memory -->
+    <div class="tab-panel hidden" id="tab-memory">
+      <p class="empty-hint" style="margin-bottom:8px;">Jarvis ye facts hamesha yaad rakhega — voice se bolo <em>"yaad rakho ..."</em></p>
+      <form id="addMemoryForm" class="mini-note-form">
+        <input type="text" id="memoryInput" placeholder="e.g. Mera favourite colour blue hai" required />
+        <button type="submit" class="btn-primary btn-sm">Remember Fact</button>
+      </form>
+      <div id="memoryList" class="item-list"></div>
+    </div>
+
+    <!-- Tab: Searchable Command History -->
+    <div class="tab-panel hidden" id="tab-history">
+      <div class="search-row">
+        <input type="text" id="historySearchInput" placeholder="Commands search karein..." />
+        <button type="button" class="btn-ghost btn-sm" id="clearAllHistoryBtn">Clear</button>
+      </div>
+      <div id="historyList" class="item-list"></div>
+    </div>
+
+    <!-- Tab: Timers & Notes -->
+    <div class="tab-panel hidden" id="tab-notes">
+      <div class="drawer-section">
+        <h3>Active Timers</h3>
+        <div id="timersList" class="item-list">
+          <p class="empty-hint">Koi active timer nahi hai. Boliye "2 minute ka timer lagao".</p>
+        </div>
+      </div>
+      <div class="drawer-section" style="margin-top:14px;">
+        <h3>Quick Notes</h3>
+        <form id="addNoteForm" class="mini-note-form">
+          <input type="text" id="noteTitleInput" placeholder="Title" />
+          <textarea id="noteContentInput" rows="2" placeholder="Note likhein..."></textarea>
+          <button type="submit" class="btn-primary btn-sm">Save Note</button>
+        </form>
+        <div id="notesList" class="item-list"></div>
+      </div>
+    </div>
+
+    <!-- Tab: File Manager & Smart Search -->
+    <div class="tab-panel hidden" id="tab-files">
+      <form id="fileSearchForm" class="search-row">
+        <input type="text" id="fileSearchInput" placeholder="File name search karein..." />
+        <button type="submit" class="btn-primary btn-sm">Find</button>
+      </form>
+      <div class="search-row" style="margin-top:6px;">
+        <select id="recentFolderSelect">
+          <option value="downloads">Recent: Downloads</option>
+          <option value="desktop">Recent: Desktop</option>
+          <option value="documents">Recent: Documents</option>
+          <option value="pictures">Recent: Pictures</option>
+          <option value="screenshots">Recent: Screenshots</option>
+        </select>
+        <button type="button" class="btn-ghost btn-sm" id="loadRecentBtn">Load</button>
+      </div>
+      <div id="filesList" class="item-list" style="margin-top:10px;"></div>
+    </div>
+  </aside>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
+      <div class="modal-header">
+        <h2 id="settingsHeading">Jarvis Settings & AI Brain</h2>
+        <button class="icon-btn" id="closeSettingsBtn">&times;</button>
+      </div>
+
+      <form id="settingsForm" class="modal-body">
+        <div class="form-row">
+          <label>
+            Assistant Name
+            <input type="text" id="cfgAssistantName" placeholder="Jarvis" />
+          </label>
+          <label>
+            Your Name (Optional)
+            <input type="text" id="cfgUserName" placeholder="e.g. Harshit" />
+          </label>
+          <label>
+            Default City (Weather)
+            <input type="text" id="cfgDefaultCity" placeholder="e.g. Delhi" />
+          </label>
+        </div>
+
+        <div class="section-divider">AI Brain Provider</div>
+        <div class="form-row">
+          <label>
+            Provider
+            <select id="cfgProvider">
+              <option value="gemini">Google Gemini (Free Tier)</option>
+              <option value="groq">Groq (Free &amp; Ultra Fast)</option>
+              <option value="ollama">Ollama (100% Free Local Offline AI)</option>
+              <option value="openai">OpenAI (ChatGPT API)</option>
+              <option value="local">Smart Local Mode (Free, No Key Needed)</option>
+            </select>
+          </label>
+          <label>
+            Reply Language
+            <select id="cfgLanguage">
+              <option value="hinglish">Hinglish (Auto Hindi + English)</option>
+              <option value="hindi">Pure Hindi (हिंदी)</option>
+              <option value="english">English</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="geminiFields" class="provider-box">
+          <div class="form-row">
+            <label class="grow">
+              Gemini API Key
+              <input type="password" id="cfgGeminiKey" placeholder="AIza..." autocomplete="off" />
+            </label>
+            <label>
+              Model
+              <input type="text" id="cfgGeminiModel" placeholder="gemini-2.5-flash" />
+            </label>
+          </div>
+          <div class="helper-row">
+            <span class="hint">Free key: <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener">aistudio.google.com/api-keys</a></span>
+            <button type="button" class="btn-ghost btn-sm" id="testGeminiBtn">Test Key</button>
+          </div>
+        </div>
+
+        <div id="groqFields" class="provider-box hidden">
+          <div class="form-row">
+            <label class="grow">
+              Groq API Key (FREE)
+              <input type="password" id="cfgGroqKey" placeholder="gsk_..." autocomplete="off" />
+            </label>
+            <label>
+              Model
+              <input type="text" id="cfgGroqModel" placeholder="llama-3.3-70b-versatile" />
+            </label>
+          </div>
+          <div class="helper-row">
+            <span class="hint">Free key: <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a></span>
+            <button type="button" class="btn-ghost btn-sm" id="testGroqBtn">Test Key</button>
+          </div>
+        </div>
+
+        <div id="ollamaFields" class="provider-box hidden">
+          <div class="form-row">
+            <label class="grow">
+              Ollama Local URL (No Key Needed)
+              <input type="text" id="cfgOllamaUrl" placeholder="http://localhost:11434" />
+            </label>
+            <label>
+              Model
+              <input type="text" id="cfgOllamaModel" placeholder="qwen2.5:1.5b" />
+            </label>
+          </div>
+          <div class="helper-row">
+            <span class="hint">Free offline AI: <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com/download</a> &rarr; <code>ollama pull qwen2.5:1.5b</code></span>
+            <button type="button" class="btn-ghost btn-sm" id="testOllamaBtn">Test Ollama</button>
+          </div>
+        </div>
+
+        <div id="openaiFields" class="provider-box hidden">
+          <div class="form-row">
+            <label class="grow">
+              OpenAI API Key
+              <input type="password" id="cfgOpenaiKey" placeholder="sk-..." autocomplete="off" />
+            </label>
+            <label>
+              Model
+              <input type="text" id="cfgOpenaiModel" placeholder="gpt-4o-mini" />
+            </label>
+          </div>
+          <div class="helper-row">
+            <span class="hint">Key: <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a></span>
+            <button type="button" class="btn-ghost btn-sm" id="testOpenaiBtn">Test Key</button>
+          </div>
+        </div>
+
+        <div class="test-status hidden" id="testStatus"></div>
+
+        <div class="section-divider">Wake Word & Voice</div>
+        <label>
+          Wake Words (comma separated)
+          <input type="text" id="cfgWakeWords" placeholder="hey jarvis, jarvis, hey assistant" />
+        </label>
+
+        <div class="form-row">
+          <label>
+            Speech Recognition Locale
+            <select id="cfgRecLang">
+              <option value="en-IN">en-IN (Best for Hinglish + English)</option>
+              <option value="hi-IN">hi-IN (Best for Pure Hindi)</option>
+              <option value="en-US">en-US (US English)</option>
+            </select>
+          </label>
+          <label>
+            Follow-up Window (sec)
+            <input type="number" id="cfgFollowUp" min="0" max="60" value="12" />
+          </label>
+        </div>
+
+        <div class="form-row">
+          <label class="grow">
+            TTS Voice
+            <select id="cfgVoice">
+              <option value="">Auto (Best Hindi/Indian English)</option>
+            </select>
+          </label>
+          <label>
+            Speed (<span id="rateVal">1.0</span>x)
+            <input type="range" id="cfgRate" min="0.7" max="1.5" step="0.05" value="1.0" />
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <label class="checkbox-label">
+            <input type="checkbox" id="cfgWakeEnabled" checked />
+            Wake Word hands-free mode
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="cfgSfxEnabled" checked />
+            Sound chimes
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="cfgAutoStart" />
+            Auto-start with Windows
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-ghost" id="cancelSettingsBtn">Cancel</button>
+          <button type="submit" class="btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
