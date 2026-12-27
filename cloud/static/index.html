@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jarvis — Voice Cloud Assistant</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-state="idle">
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb-blur orb-1"></div>
+    <div class="orb-blur orb-2"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-dot" id="brandDot"></div>
+        <div>
+          <h1 id="assistantTitle">JARVIS</h1>
+          <span class="subtitle" id="engineBadge">Smart Cloud Mode · No key</span>
+        </div>
+      </div>
+
+      <div class="telemetry-strip" aria-label="Local time">
+        <div class="metric" title="Current Time">
+          <span class="metric-label">TIME</span>
+          <span class="metric-val" id="statTime">--:--</span>
+        </div>
+
+      </div>
+
+      <div class="topbar-actions">
+        <button class="pill-btn" id="wakeToggleBtn" title="Toggle Wake Word Mode">
+          <span class="pill-indicator"></span>
+          <span id="wakeToggleLabel">Wake Word: OFF</span>
+        </button>
+
+        <select class="lang-select" id="quickLangSelect" title="Voice & Reply Language">
+          <option value="hinglish">Hinglish</option>
+          <option value="hindi">हिंदी (Hindi)</option>
+          <option value="english">English</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Main Stage -->
+    <main class="main-layout">
+      <!-- Left: Voice Orb Stage -->
+      <section class="orb-stage">
+        <button class="orb-wrapper" id="orbBtn" aria-label="Activate or stop voice listening">
+          <div class="orb-ring ring-outer"></div>
+          <div class="orb-ring ring-mid"></div>
+          <div class="orb-core">
+            <svg class="mic-icon" viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="22"/>
+              <line x1="8" y1="22" x2="16" y2="22"/>
+            </svg>
+          </div>
+        </button>
+
+        <div class="state-readout">
+          <div class="state-label" id="stateLabel" aria-live="polite">CLICK ORB TO START</div>
+          <div class="state-hint" id="stateHint">Mic permission dein ya chat mein type karein.</div>
+          <div class="live-transcript" id="liveTranscript"></div>
+        </div>
+
+        <!-- Live HUD Weather & News Strip -->
+        <div class="hud-widgets">
+          <button class="hud-card" id="weatherWidget" title="Click to hear live weather">
+            <span class="hud-kicker">WEATHER</span>
+            <span class="hud-value" id="hudWeatherText">Loading...</span>
+          </button>
+          <button class="hud-card" id="newsWidget" title="Click to hear top India headlines">
+            <span class="hud-kicker">LIVE NEWS</span>
+            <span class="hud-value" id="hudNewsText">Fetching headlines...</span>
+          </button>
+        </div>
+
+        <!-- Quick Command Chips -->
+        <div class="quick-chips">
+          <button class="chip" data-cmd="Time batao">Time</button>
+          <button class="chip" data-cmd="Aaj ki taza khabar sunao">Top News</button>
+          <button class="chip" data-cmd="Cricket score batao">Cricket</button>
+          <button class="chip" data-cmd="What is Python?">Python</button>
+          <button class="chip" data-cmd="Calculate 25 * 4">Calculate</button>
+          <button class="chip" data-cmd="Ek mast Hinglish joke sunao">Joke</button>
+        </div>
+      </section>
+
+      <!-- Right: Conversation Feed -->
+      <section class="feed-panel">
+        <div class="feed-header">
+          <span>Conversation</span>
+          <button class="text-btn" id="clearChatBtn" title="Clear this browser conversation">Clear</button>
+        </div>
+
+        <div class="chat-feed" id="chatFeed" role="log" aria-live="polite">
+          <div class="msg assistant welcome-msg">
+            <div class="msg-meta">
+              <span class="msg-sender" id="welcomeSender">Jarvis</span>
+              <span class="msg-time">Ready</span>
+            </div>
+            <div class="msg-body">
+              Namaste! Smart Cloud Mode mein time, calculations, study questions, weather aur news try karein. Voice ke liye orb par click karein. PC control sirf desktop version mein available hai. Browser speech recognition audio ko apni speech service par process kar sakta hai.
+            </div>
+          </div>
+        </div>
+
+        <form class="command-dock" id="commandForm">
+          <button type="button" class="dock-btn" id="ttsToggleBtn" title="Toggle voice reply (Mute/Unmute)">
+            <svg id="ttsOnIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+            <svg id="ttsOffIcon" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <line x1="23" y1="9" x2="17" y2="15"/>
+              <line x1="17" y1="9" x2="23" y2="15"/>
+            </svg>
+          </button>
+
+          <input
+            type="text"
+            id="commandInput"
+            placeholder="Command likho ya mic se bolo..."
+            autocomplete="off" maxlength="300"
+          />
+
+          <button type="button" class="dock-btn" id="micDockBtn" title="Listen now (push to talk)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            </svg>
+          </button>
+
+          <button type="submit" class="send-btn" title="Send command">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+          </button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast hidden" id="toast" role="status"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>
